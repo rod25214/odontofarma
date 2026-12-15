@@ -24,10 +24,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
-  ],
+  // The app theme is always dark ("dark" class on <html>), so it must never use the light #ffffff theme-color - that white is what paints the strip above the Android nav bar.
+  themeColor: "#0b1220",
   viewportFit: "cover",
 };
 
