@@ -1,0 +1,45 @@
+"use client";
+
+import { useState } from "react";
+import { Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { AppSidebar } from "@/components/layout/app-sidebar";
+import { Onboarding } from "@/components/onboarding";
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-muted/40">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-72 lg:flex-col border-r border-border/70 bg-card/95 backdrop-blur-xl">
+        <AppSidebar />
+      </aside>
+
+      <div className="lg:pl-72">
+        <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 px-4 py-3 backdrop-blur-xl lg:hidden">
+          <div className="flex items-center gap-3">
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger render={<Button variant="ghost" size="icon" />}>
+                <Menu className="size-5" />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0">
+                <AppSidebar onNavigate={() => setOpen(false)} />
+              </SheetContent>
+            </Sheet>
+            <div>
+              <p className="text-sm font-semibold text-primary">OdontoFarma</p>
+              <p className="text-xs text-muted-foreground">Farmacologia odontopediátrica</p>
+            </div>
+          </div>
+        </header>
+
+        <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
+
+      <Onboarding />
+    </div>
+  );
+}

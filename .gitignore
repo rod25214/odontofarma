@@ -23,6 +23,11 @@
 # misc
 .DS_Store
 *.pem
+*.log
+/*.png
+/.agents/
+/.claude/
+/skills-lock.json
 
 # debug
 npm-debug.log*
