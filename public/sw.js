@@ -1,4 +1,4 @@
-const CACHE = "odontofarma-v5";
+const CACHE = "odontofarma-v6";
 const STATIC_ASSETS = ["/Icon.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

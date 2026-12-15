@@ -9,8 +9,11 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0b1220",
-    theme_color: "#0b1220",
+    // Dark theme background (oklch(0.145 0 0) = #0a0a0a). The installed
+    // app paints the bottom system bar with this color and freezes it at
+    // install time: it does not follow the in-app light/dark toggle.
+    background_color: "#0a0a0a",
+    theme_color: "#0a0a0a",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
