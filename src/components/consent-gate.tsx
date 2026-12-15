@@ -28,7 +28,6 @@ export function ConsentGate() {
   const [precisaAceitar, setPrecisaAceitar] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [pendente, setPendente] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -46,11 +45,11 @@ export function ConsentGate() {
         setVerificando(false);
         const okRemoto = await carregarAceitesDoSupabase();
         if (cancelado) return;
-        if (okRemoto && aceiteEstaAtual(okRemoto)) { setPendente(false); return; }
+        if (okRemoto && aceiteEstaAtual(okRemoto)) { return; }
         if (!okRemoto) {
-          const sincronizou = await sincronizarAceiteLocal().catch(() => false);
-          if (cancelado) return;
-          setPendente(!sincronizou);
+          // Sem a tabela no Supabase: o aceite fica só no aparelho e é
+          // reenviado sozinho na próxima abertura. Sem aviso na tela.
+          await sincronizarAceiteLocal().catch(() => false);
           return;
         }
         // Remoto existe mas desatualizado: cai para a tela de aceite abaixo.
@@ -96,7 +95,6 @@ export function ConsentGate() {
       setErro("Não consegui salvar seu aceite. Confira a conexão e toque em Aceitar de novo.");
       return;
     }
-    setPendente(!ok);
     setPrecisaAceitar(false);
   }
 
@@ -164,23 +162,6 @@ export function ConsentGate() {
       </div>
     </div>
   );
-  }
-
-  if (pendente) {
-    return (
-      <button
-        type="button"
-        onClick={() => setPendente(false)}
-        className="fixed inset-x-3 bottom-3 z-[110] mx-auto flex max-w-md items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-left text-xs text-muted-foreground shadow-lg"
-        aria-label="Ignorar aviso de aceite pendente"
-      >
-        <ShieldCheck className="size-4 shrink-0 text-primary" />
-        <span>
-          Aceite salvo só neste aparelho por enquanto. Assim que der, ele vai para a sua conta
-          sozinho — você não precisa aceitar de novo.
-        </span>
-      </button>
-    );
   }
 
   return null;
