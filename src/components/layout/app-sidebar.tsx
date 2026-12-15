@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,7 +11,6 @@ import {
   History,
   User,
   Users,
-  Stethoscope,
   ShieldCheck,
   GraduationCap,
   Sparkles,
@@ -37,9 +37,13 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col">
       <div className="border-b border-border/70 px-5 py-6">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-md">
-            <Stethoscope className="size-5" />
-          </div>
+          <Image
+            src="/Icon.png"
+            alt="Logo OdontoFarma"
+            width={44}
+            height={44}
+            className="size-11 shrink-0 rounded-2xl object-contain shadow-md"
+          />
           <div className="min-w-0">
             <h1 className="truncate text-base font-bold text-foreground">OdontoFarma</h1>
             <p className="truncate text-xs text-muted-foreground">Farmacologia odontopediátrica</p>

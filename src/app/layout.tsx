@@ -11,6 +11,10 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 export const metadata: Metadata = {
   title: "OdontoFarma",
   description: "Cálculo farmacológico odontopediátrico",
+  icons: {
+    icon: [{ url: "/Icon.png", type: "image/png" }],
+    apple: [{ url: "/Icon.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

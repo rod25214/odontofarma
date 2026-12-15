@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
@@ -240,7 +241,15 @@ export function LoginForm() {
 
   return (
     <div className="w-full max-w-sm p-8 space-y-6 bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 shadow-2xl">
-      <div className="text-center">
+      <div className="flex flex-col items-center text-center">
+        <Image
+          src="/Icon.png"
+          alt="Logo OdontoFarma"
+          width={72}
+          height={72}
+          priority
+          className="mb-4 size-18 rounded-2xl object-contain shadow-lg"
+        />
         <h2 className="text-3xl font-bold text-white">Entrar no OdontoFarma</h2>
         <p className="mt-2 text-sm text-gray-300">Use sua conta Google para continuar</p>
       </div>

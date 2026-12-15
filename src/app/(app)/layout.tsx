@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -27,6 +28,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <AppSidebar onNavigate={() => setOpen(false)} />
               </SheetContent>
             </Sheet>
+            <Image
+              src="/Icon.png"
+              alt="Logo OdontoFarma"
+              width={36}
+              height={36}
+              className="size-9 shrink-0 rounded-xl object-contain"
+            />
             <div>
               <p className="text-sm font-semibold text-primary">OdontoFarma</p>
               <p className="text-xs text-muted-foreground">Farmacologia odontopediátrica</p>
