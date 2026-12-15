@@ -9,7 +9,8 @@ import {
   aceiteEstaAtual,
   carregarAceitesDoSupabase,
   lerAceiteLocal,
-  registrarAceites,
+  registrarAceite,
+  sincronizarAceiteLocal,
 } from "@/lib/legal";
 
 /**
@@ -27,6 +28,7 @@ export function ConsentGate() {
   const [precisaAceitar, setPrecisaAceitar] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [pendente, setPendente] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -38,6 +40,24 @@ export function ConsentGate() {
     let cancelado = false;
     setVerificando(true);
     (async () => {
+      // Aceite só no aparelho: tenta enviar agora, sem bloquear o uso.
+      if (aceiteEstaAtual(lerAceiteLocal()?.aceites)) {
+        setPrecisaAceitar(false);
+        setVerificando(false);
+        const okRemoto = await carregarAceitesDoSupabase();
+        if (cancelado) return;
+        if (okRemoto && aceiteEstaAtual(okRemoto)) { setPendente(false); return; }
+        if (!okRemoto) {
+          const sincronizou = await sincronizarAceiteLocal().catch(() => false);
+          if (cancelado) return;
+          setPendente(!sincronizou);
+          return;
+        }
+        // Remoto existe mas desatualizado: cai para a tela de aceite abaixo.
+        setPrecisaAceitar(true);
+        setVerificando(false);
+        return;
+      }
       const remoto = await carregarAceitesDoSupabase();
       if (cancelado) return;
       if (remoto) {
@@ -70,19 +90,19 @@ export function ConsentGate() {
   async function aceitar() {
     setSalvando(true);
     setErro(null);
-    const ok = await registrarAceites();
+    const { ok, local } = await registrarAceite();
     setSalvando(false);
-    if (ok) {
-      setPrecisaAceitar(false);
+    if (!ok && !local) {
+      setErro("Não consegui salvar seu aceite. Confira a conexão e toque em Aceitar de novo.");
       return;
     }
-    // Servidor não aceitou (sem rede ou tabela ainda não criada):
-    // mantém a reserva local e avisa. Não libera sem aceite salvo.
-    setErro("Não consegui salvar seu aceite agora. Confira a conexão e toque em Aceitar de novo.");
+    setPendente(!ok);
+    setPrecisaAceitar(false);
   }
 
-  if (!user || verificando || !precisaAceitar) return null;
+  if (!user || verificando) return null;
 
+  if (precisaAceitar) {
   const linkCls = "text-primary underline underline-offset-2 hover:no-underline";
 
   return (
@@ -144,4 +164,24 @@ export function ConsentGate() {
       </div>
     </div>
   );
+  }
+
+  if (pendente) {
+    return (
+      <button
+        type="button"
+        onClick={() => setPendente(false)}
+        className="fixed inset-x-3 bottom-3 z-[110] mx-auto flex max-w-md items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-left text-xs text-muted-foreground shadow-lg"
+        aria-label="Ignorar aviso de aceite pendente"
+      >
+        <ShieldCheck className="size-4 shrink-0 text-primary" />
+        <span>
+          Aceite salvo só neste aparelho por enquanto. Assim que der, ele vai para a sua conta
+          sozinho — você não precisa aceitar de novo.
+        </span>
+      </button>
+    );
+  }
+
+  return null;
 }

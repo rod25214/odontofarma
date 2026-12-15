@@ -14,6 +14,12 @@ function info(v: unknown): AceiteInfo {
   return { versao: txt(o.versao), aceitoEm: txtOrNull(o.aceitoEm) };
 }
 
+/** Tabela ainda não criada no Supabase. */
+function tabelaFaltando(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "PGRST205" || /could not find the table/i.test(error.message ?? "");
+}
+
 export async function GET(req: NextRequest) {
   const user = getUserFromRequest(req);
   if (!user) return unauthorized();
@@ -28,6 +34,10 @@ export async function GET(req: NextRequest) {
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) {
+    if (tabelaFaltando(error)) {
+      // Sem a tabela, o cliente usa a reserva do aparelho e tenta de novo depois.
+      return NextResponse.json({ aceites: null, indisponivel: true });
+    }
     return NextResponse.json({ error: "Não foi possível carregar os aceites." }, { status: 500 });
   }
   if (!data) return NextResponse.json({ aceites: null });
@@ -79,7 +89,12 @@ export async function PUT(req: NextRequest) {
 
   const { error } = await supabase.from("aceites").upsert(row, { onConflict: "user_id" });
   if (error) {
-    return NextResponse.json({ error: "Não foi possível salvar o aceite." }, { status: 500 });
+    return NextResponse.json(
+      tabelaFaltando(error)
+        ? { error: "Aceite salvo só neste aparelho por enquanto.", indisponivel: true }
+        : { error: "Não foi possível salvar o aceite." },
+      { status: 500 }
+    );
   }
   return NextResponse.json({ ok: true });
 }

@@ -59,7 +59,9 @@ export async function carregarAceitesDoSupabase(): Promise<Aceites | null> {
     if (!res.ok) return null;
     const data = (await res.json().catch(() => ({}))) as {
       aceites?: Aceites | null;
+      indisponivel?: boolean;
     };
+    if (data.indisponivel) return null;
     if (!data.aceites) return null;
     return data.aceites;
   } catch {
@@ -69,30 +71,60 @@ export async function carregarAceitesDoSupabase(): Promise<Aceites | null> {
 
 /**
  * Salva o aceite dos três textos no Supabase (por usuário logado) e em
- * reserva local. Retorna true se o servidor aceitou. Nunca lança erro.
+ * reserva local. Retorna `ok` quando o Supabase confirma. Quando há
+ * problema de rede ou a tabela ainda não existe, o aceite fica salvo
+ * só no aparelho e é enviado de novo na próxima abertura (ver
+ * `sincronizarAceiteLocal`). Nunca libera sem aceite.
  */
-export async function registrarAceites(): Promise<boolean> {
-  const agora = new Date().toISOString();
-  const aceites: Aceites = {
-    privacidade: { versao: PRIVACIDADE_VERSAO, aceitoEm: agora },
-    termos: { versao: TERMOS_VERSAO, aceitoEm: agora },
-    cookies: { versao: COOKIES_VERSAO, aceitoEm: agora },
-  };
+export type ResultadoAceite = { ok: boolean; local: AceitesRecord | null };
+
+function salvarReservaLocal(): AceitesRecord | null {
   try {
+    const agora = new Date().toISOString();
+    const aceites: Aceites = {
+      privacidade: { versao: PRIVACIDADE_VERSAO, aceitoEm: agora },
+      termos: { versao: TERMOS_VERSAO, aceitoEm: agora },
+      cookies: { versao: COOKIES_VERSAO, aceitoEm: agora },
+    };
     const record: AceitesRecord = { version: 1, aceitosEm: agora, aceites, origem: "app" };
     window.localStorage.setItem(ACEITE_KEY, JSON.stringify(record));
+    return record;
   } catch {
-    // storage indisponível: segue sem salvar local
+    return null;
   }
+}
+
+async function enviarAceites(aceites: Aceites): Promise<boolean> {
+  const res = await fetch("/api/data/aceites", {
+    method: "PUT",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ aceites, origem: "app" }),
+  });
+  return res.ok;
+}
+
+export async function registrarAceite(): Promise<ResultadoAceite> {
+  const local = salvarReservaLocal();
   try {
-    const res = await fetch("/api/data/aceites", {
-      method: "PUT",
-      cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ aceites, origem: "app" }),
-    });
-    return res.ok;
+    return { ok: await enviarAceites(local?.aceites ?? ACEITES_VAZIOS), local };
+  } catch {
+    return { ok: false, local };
+  }
+}
+
+/** Reenvia para o Supabase o aceite que ficou só no aparelho. */
+export async function sincronizarAceiteLocal(): Promise<boolean> {
+  const local = lerAceiteLocal();
+  if (!local || !aceiteEstaAtual(local.aceites)) return false;
+  try {
+    return await enviarAceites(local.aceites);
   } catch {
     return false;
   }
+}
+
+/** Mantido por compatibilidade: true só quando o Supabase confirma. */
+export async function registrarAceites(): Promise<boolean> {
+  return (await registrarAceite()).ok;
 }
