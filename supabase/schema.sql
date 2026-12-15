@@ -1,28 +1,31 @@
 -- Execute este arquivo no SQL Editor do Supabase (projeto fowgreliqxqcnufgxroi)
 
 create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  nome text,
-  cro text,
-  uf text,
-  especialidade text,
+  user_id text primary key,
+  nome text default '',
+  cro text default '',
+  uf text default '',
+  especialidade text default '',
+  clinica text default '',
+  endereco text default '',
+  telefone text default '',
+  logo_data_url text,
   updated_at timestamptz default now()
 );
 
 create table if not exists public.pacientes (
-  id text primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id text not null,
+  id text not null,
   nome text not null,
-  idade_meses integer,
-  peso_kg numeric,
-  observacoes text,
-  created_at timestamptz default now()
+  idade_meses integer default 0,
+  peso_kg numeric default 0,
+  created_at timestamptz default now(),
+  primary key (user_id, id)
 );
 
 create table if not exists public.calculos (
-  id text primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  paciente_id text,
+  user_id text not null,
+  id text not null,
   crianca_nome text,
   idade_meses integer,
   peso_kg numeric,
@@ -32,32 +35,36 @@ create table if not exists public.calculos (
   doses_por_dia integer,
   duracao_dias integer,
   resultado jsonb,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  primary key (user_id, id)
 );
 
+create table if not exists public.catalogo_salvos (
+  user_id text not null,
+  item_id text not null,
+  produto text,
+  substancia text,
+  apresentacao text,
+  laboratorio text,
+  tarja text,
+  url text,
+  salvo_em timestamptz default now(),
+  primary key (user_id, item_id)
+);
+
+create table if not exists public.catalogo_meta (
+  user_id text primary key,
+  sugestoes_em timestamptz
+);
+
+create index if not exists calculos_user_id_idx on public.calculos (user_id, created_at desc);
+create index if not exists pacientes_user_id_idx on public.pacientes (user_id, created_at desc);
+create index if not exists catalogo_salvos_user_id_idx on public.catalogo_salvos (user_id, salvo_em desc);
+
+-- RLS ligado e sem políticas públicas: só o servidor (service role) acessa.
+-- As rotas /api/data usam o ID da conta Google da sessão para filtrar por user_id.
 alter table public.profiles enable row level security;
 alter table public.pacientes enable row level security;
 alter table public.calculos enable row level security;
-
-create policy "profiles own" on public.profiles
-  for all using (auth.uid() = id) with check (auth.uid() = id);
-
-create policy "pacientes own" on public.pacientes
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-create policy "calculos own" on public.calculos
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
--- trigger para criar perfil automaticamente
-create or replace function public.handle_new_user()
-returns trigger as $$
-begin
-  insert into public.profiles (id) values (new.id) on conflict (id) do nothing;
-  return new;
-end;
-$$ language plpgsql security definer;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
+alter table public.catalogo_salvos enable row level security;
+alter table public.catalogo_meta enable row level security;

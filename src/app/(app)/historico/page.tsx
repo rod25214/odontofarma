@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  getCalculosSnapshot,
-  getCalculosServerSnapshot,
-  subscribeStorage,
-  removeCalculo,
-} from "@/lib/storage";
+import { loadCalculos, subscribeStorage, removeCalculo } from "@/lib/storage";
 import type { CalculoSalvo } from "@/lib/types";
 import { medicamentos } from "@/lib/medicamentos";
 import { Trash2, Eye, History as HistoryIcon, Search } from "lucide-react";
@@ -26,20 +21,17 @@ export default function HistoricoPage() {
   const [busca, setBusca] = useState("");
   const [data, setData] = useState("");
 
-  const calculosRaw = useSyncExternalStore(
-    subscribeStorage,
-    getCalculosSnapshot,
-    getCalculosServerSnapshot
-  );
-  const calculos = useMemo<CalculoSalvo[]>(() => {
-    if (!calculosRaw) return [];
-    try {
-      const parsed = JSON.parse(calculosRaw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [calculosRaw]);
+  const [calculos, setCalculos] = useState<CalculoSalvo[]>([]);
+
+  useEffect(() => {
+    const carregar = () => {
+      loadCalculos()
+        .then(setCalculos)
+        .catch(() => setCalculos([]));
+    };
+    carregar();
+    return subscribeStorage(carregar);
+  }, []);
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -61,7 +53,7 @@ export default function HistoricoPage() {
   }
 
   function remover(id: string) {
-    removeCalculo(id);
+    removeCalculo(id).catch(() => {});
   }
 
   return (
@@ -69,7 +61,7 @@ export default function HistoricoPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Histórico</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Consulte cálculos anteriores salvos neste navegador.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Consulte cálculos anteriores salvos na sua conta.</p>
         </div>
         <Badge variant="secondary">{filtrados.length} registros</Badge>
       </div>

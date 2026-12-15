@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,29 +15,22 @@ import {
   ArrowRight,
   Stethoscope,
 } from "lucide-react";
-import {
-  getCalculosSnapshot,
-  getCalculosServerSnapshot,
-  subscribeStorage,
-} from "@/lib/storage";
+import { loadCalculos, subscribeStorage } from "@/lib/storage";
 import type { CalculoSalvo } from "@/lib/types";
 import { medicamentos } from "@/lib/medicamentos";
 
 export default function DashboardPage() {
-  const calculosRaw = useSyncExternalStore(
-    subscribeStorage,
-    getCalculosSnapshot,
-    getCalculosServerSnapshot
-  );
-  const calculos = useMemo<CalculoSalvo[]>(() => {
-    if (!calculosRaw) return [];
-    try {
-      const parsed = JSON.parse(calculosRaw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [calculosRaw]);
+  const [calculos, setCalculos] = useState<CalculoSalvo[]>([]);
+
+  useEffect(() => {
+    const carregar = () => {
+      loadCalculos()
+        .then(setCalculos)
+        .catch(() => setCalculos([]));
+    };
+    carregar();
+    return subscribeStorage(carregar);
+  }, []);
 
   const stats = useMemo(() => {
     const nomesCalculo = new Set(calculos.map((c) => c.crianca.nome.trim().toLowerCase()).filter(Boolean));
@@ -88,7 +81,7 @@ export default function DashboardPage() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { title: "Cálculos realizados", value: stats.calculos, description: "salvos neste navegador", icon: Activity },
+          { title: "Cálculos realizados", value: stats.calculos, description: "salvos na sua conta", icon: Activity },
           { title: "Medicamentos", value: stats.medicamentos, description: "no catálogo de referência", icon: Pill },
         ].map((item) => {
           const Icon = item.icon;

@@ -261,7 +261,7 @@ export function LoginForm() {
       </button>
 
       <p className="text-center text-xs text-gray-400">
-        Seus dados ficam salvos neste dispositivo.
+        Seus dados ficam salvos na sua conta Google.
       </p>
     </div>
   );

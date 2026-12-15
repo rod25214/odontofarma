@@ -47,9 +47,10 @@ import {
 import {
   saveCalculo,
   makeCalculoId,
-  getPacientes,
+  loadPacientes,
   savePaciente,
   removePaciente,
+  subscribeStorage,
   type PacienteSalvo,
 } from "@/lib/storage";
 
@@ -80,7 +81,13 @@ export default function CalculadoraPage() {
   const [riscoConfirmado, setRiscoConfirmado] = useState(false);
 
   useEffect(() => {
-    setPacientes(getPacientes());
+    const carregar = () => {
+      loadPacientes()
+        .then(setPacientes)
+        .catch(() => setPacientes([]));
+    };
+    carregar();
+    return subscribeStorage(carregar);
   }, []);
 
   const medicamentosFiltrados = useMemo(
@@ -172,7 +179,7 @@ export default function CalculadoraPage() {
   }, [anestesico, peso]);
 
   function carregarPaciente(id: string) {
-    const p = getPacientes().find((x) => x.id === id);
+    const p = pacientes.find((x) => x.id === id);
     if (!p) return;
     setPacienteSel(id);
     setNome(p.nome);
@@ -182,23 +189,31 @@ export default function CalculadoraPage() {
     setIdadeValor(String(usarAnos ? p.idadeMeses / 12 : p.idadeMeses));
   }
 
-  function salvarPacienteAtual() {
+  async function salvarPacienteAtual() {
     if (!nome.trim() || !(Number(peso) > 0)) {
       toast.error("Informe nome e peso para salvar o paciente.");
       return;
     }
-    const id = savePaciente({ nome, pesoKg: Number(peso), idadeMeses });
-    setPacientes(getPacientes());
-    setPacienteSel(id);
-    toast.success("Paciente salvo para reutilizar.");
+    try {
+      const salvo = await savePaciente({ nome, pesoKg: Number(peso), idadeMeses });
+      setPacientes(await loadPacientes());
+      setPacienteSel(salvo.id);
+      toast.success("Paciente salvo para reutilizar.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar o paciente.");
+    }
   }
 
-  function excluirPaciente() {
+  async function excluirPaciente() {
     if (!pacienteSel) return;
-    removePaciente(pacienteSel);
-    setPacientes(getPacientes());
-    setPacienteSel("");
-    toast.success("Paciente removido.");
+    try {
+      await removePaciente(pacienteSel);
+      setPacientes(await loadPacientes());
+      setPacienteSel("");
+      toast.success("Paciente removido.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível remover o paciente.");
+    }
   }
 
   const textoOrientacao = useMemo(() => {
@@ -407,8 +422,9 @@ export default function CalculadoraPage() {
         dosesPorDia: frequencia,
         duracaoDias: dias,
         resultado: r,
-      });
-      toast.success("Cálculo realizado e salvo no histórico.");
+      })
+        .then(() => toast.success("Cálculo realizado e salvo no histórico."))
+        .catch(() => toast.error("Cálculo realizado, mas não foi possível salvar no histórico."));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Erro no cálculo.";
       setErros([msg]);

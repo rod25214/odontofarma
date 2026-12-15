@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
-import { getPerfil } from "@/lib/storage";
-import { getCalculos } from "@/lib/storage";
+import { loadPerfil, loadCalculos, PERFIL_VAZIO } from "@/lib/storage";
 import type { PerfilProfissional } from "@/lib/storage";
 import { medicamentos } from "@/lib/medicamentos";
 import {
@@ -67,21 +66,30 @@ const modelosReceita = [
 ];
 
 export default function ReceitasPage() {
-  const [perfil] = useState<PerfilProfissional>(() => getPerfil());
-  const initialCalc = getCalculos()[0];
-  const initialMed = initialCalc ? medicamentos.find((m) => m.id === initialCalc.medicamentoId) : undefined;
-  const initialAp = initialMed?.apresentacoes.find((a) => a.id === initialCalc?.apresentacaoId);
+  const [perfil, setPerfil] = useState<PerfilProfissional>(PERFIL_VAZIO);
+  const [itens, setItens] = useState<ItemReceita[]>([criarItem()]);
 
-  const [itens, setItens] = useState<ItemReceita[]>([
-    criarItem({
-      medicamentoId: initialMed?.id ?? "",
-      medicamento: initialMed?.nome ?? "",
-      concentracao: initialAp?.observacao ?? initialAp?.unidade ?? "",
-      dose: initialCalc ? `${initialCalc.resultado.mgPorDose} mg (${initialCalc.resultado.mlPorDose} mL) por dose` : "",
-      intervalo: initialCalc ? `a cada ${Math.round(24 / initialCalc.dosesPorDia)}h` : "",
-      duracao: initialCalc ? `${initialCalc.duracaoDias} dia(s)` : "",
-    }),
-  ]);
+  useEffect(() => {
+    loadPerfil().then(setPerfil).catch(() => {});
+    loadCalculos()
+      .then((calculos) => {
+        const c = calculos[0];
+        if (!c) return;
+        const med = medicamentos.find((m) => m.id === c.medicamentoId);
+        const ap = med?.apresentacoes.find((a) => a.id === c.apresentacaoId);
+        setItens([
+          criarItem({
+            medicamentoId: med?.id ?? "",
+            medicamento: med?.nome ?? "",
+            concentracao: ap?.observacao ?? ap?.unidade ?? "",
+            dose: `${c.resultado.mgPorDose} mg (${c.resultado.mlPorDose} mL) por dose`,
+            intervalo: `a cada ${Math.round(24 / c.dosesPorDia)}h`,
+            duracao: `${c.duracaoDias} dia(s)`,
+          }),
+        ]);
+      })
+      .catch(() => {});
+  }, []);
   const [observacoesGerais, setObservacoesGerais] = useState("");
   const [modelo, setModelo] = useState("livre");
   const [tipoReceita, setTipoReceita] = useState("simples");
@@ -140,7 +148,6 @@ export default function ReceitasPage() {
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const margem = 16;
     const largura = doc.internal.pageSize.getWidth() - margem * 2;
-    const perfil = getPerfil();
     const pageHeight = doc.internal.pageSize.getHeight();
     let y = 16;
 

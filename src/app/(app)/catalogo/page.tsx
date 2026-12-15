@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Pill, Search, ShieldCheck, BookOpen, ExternalLink } from "lucide-react";
-import { migrateLegacyKey, scopedKey } from "@/lib/user-storage";
+import { toast } from "sonner";
+import { loadCatalogo, saveCatalogo, subscribeStorage } from "@/lib/storage";
 
 type ItemSalvo = {
   id: string;
@@ -20,33 +21,6 @@ type ItemSalvo = {
   salvoEm: string;
 };
 
-function savedKey() {
-  migrateLegacyKey("catalogo-salvos");
-  return scopedKey("catalogo-salvos");
-}
-
-function sugestoesKey() {
-  migrateLegacyKey("catalogo-sugestoes");
-  return scopedKey("catalogo-sugestoes");
-}
-
-function carregarSalvos(): ItemSalvo[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(savedKey());
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function salvarSalvos(items: ItemSalvo[]) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(savedKey(), JSON.stringify(items));
-}
-
 export default function CatalogoPage() {
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState<string>("Todas");
@@ -54,50 +28,64 @@ export default function CatalogoPage() {
   const [resultadosAnvisa, setResultadosAnvisa] = useState<Record<string, unknown>[]>([]);
   const [carregandoAnvisa, setCarregandoAnvisa] = useState(false);
   const [erroAnvisa, setErroAnvisa] = useState("");
-  const [salvos, setSalvos] = useState<ItemSalvo[]>(() => carregarSalvos());
+  const [salvos, setSalvos] = useState<ItemSalvo[]>([]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.localStorage.getItem(sugestoesKey())) return;
     let cancelado = false;
-    async function carregarSugestoes() {
-      const termos = ["amoxicilina", "dipirona", "paracetamol", "ibuprofeno", "lidocaína"];
-      const itens: ItemSalvo[] = [];
-      for (const termo of termos) {
-        try {
-          const res = await fetch(
-            `https://precoremedio.com/v1/medicamentos?nome=${encodeURIComponent(termo)}&limit=1`
-          );
-          const data = await res.json();
-          const r = Array.isArray(data?.resultados) ? data.resultados[0] : null;
-          if (r) {
-            itens.push({
-              id: String(r.id_ggrem ?? `${termo}-${itens.length}`),
-              produto: String(r.produto ?? ""),
-              substancia: String(r.substancia ?? ""),
-              apresentacao: String(r.apresentacao ?? ""),
-              laboratorio: String(r.laboratorio ?? ""),
-              tarja: String(r.tarja ?? ""),
-              url: String(r.url ?? ""),
-              salvoEm: new Date().toISOString(),
-            });
+    const recarregar = () => {
+      loadCatalogo()
+        .then(({ salvos: atuais }) => {
+          if (!cancelado) setSalvos(atuais);
+        })
+        .catch(() => {});
+    };
+    const unsubscribe = subscribeStorage(recarregar);
+
+    (async () => {
+      try {
+        const { salvos: atuais, sugestoesCarregadas } = await loadCatalogo();
+        if (cancelado) return;
+        setSalvos(atuais);
+        if (sugestoesCarregadas) return;
+        const termos = ["amoxicilina", "dipirona", "paracetamol", "ibuprofeno", "lidocaína"];
+        const itens: ItemSalvo[] = [];
+        for (const termo of termos) {
+          try {
+            const res = await fetch(
+              `https://precoremedio.com/v1/medicamentos?nome=${encodeURIComponent(termo)}&limit=1`
+            );
+            const data = await res.json();
+            const r = Array.isArray(data?.resultados) ? data.resultados[0] : null;
+            if (r) {
+              itens.push({
+                id: String(r.id_ggrem ?? `${termo}-${itens.length}`),
+                produto: String(r.produto ?? ""),
+                substancia: String(r.substancia ?? ""),
+                apresentacao: String(r.apresentacao ?? ""),
+                laboratorio: String(r.laboratorio ?? ""),
+                tarja: String(r.tarja ?? ""),
+                url: String(r.url ?? ""),
+                salvoEm: new Date().toISOString(),
+              });
+            }
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
         }
+        if (cancelado) return;
+        const ids = new Set(atuais.map((i) => i.id));
+        const novos = itens.filter((i) => !ids.has(i.id));
+        const final = [...novos, ...atuais];
+        await saveCatalogo(final, true);
+        if (!cancelado) setSalvos(final);
+      } catch {
+        // sem dados disponíveis
       }
-      if (cancelado) return;
-      const atuais = carregarSalvos();
-      const ids = new Set(atuais.map((i) => i.id));
-      const novos = itens.filter((i) => !ids.has(i.id));
-      const final = [...novos, ...atuais];
-      salvarSalvos(final);
-      setSalvos(final);
-      window.localStorage.setItem(sugestoesKey(), "1");
-    }
-    carregarSugestoes();
+    })();
+
     return () => {
       cancelado = true;
+      unsubscribe();
     };
   }, []);
 
@@ -139,13 +127,20 @@ export default function CatalogoPage() {
     };
     const next = [novo, ...salvos];
     setSalvos(next);
-    salvarSalvos(next);
+    saveCatalogo(next).catch(() => {
+      setSalvos(salvos);
+      toast.error("Não foi possível salvar o medicamento.");
+    });
   }
 
   function removerSalvo(id: string) {
+    const anterior = salvos;
     const next = salvos.filter((s) => s.id !== id);
     setSalvos(next);
-    salvarSalvos(next);
+    saveCatalogo(next).catch(() => {
+      setSalvos(anterior);
+      toast.error("Não foi possível remover o medicamento.");
+    });
   }
 
   const filtrados = useMemo(() => {

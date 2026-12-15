@@ -1,63 +1,10 @@
 import type { CalculoSalvo, DadosCrianca } from "./types";
-import { getStorageScope, migrateLegacyKey, scopedKey } from "./user-storage";
-
-function calcKey() {
-  migrateLegacyKey("calculos");
-  return scopedKey("calculos");
-}
-
-function perfilKey() {
-  migrateLegacyKey("perfil");
-  return scopedKey("perfil");
-}
-
-function pacientesKey() {
-  migrateLegacyKey("pacientes");
-  return scopedKey("pacientes");
-}
 
 export interface PacienteSalvo {
   id: string;
   nome: string;
   pesoKg: number;
   idadeMeses: number;
-}
-
-export function getPacientes(): PacienteSalvo[] {
-  if (!isBrowser()) return [];
-  try {
-    const raw = window.localStorage.getItem(pacientesKey());
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function savePaciente(p: Omit<PacienteSalvo, "id">): string {
-  if (!isBrowser()) return "";
-  const list = getPacientes();
-  const existente = list.find(
-    (x) => x.nome.trim().toLowerCase() === p.nome.trim().toLowerCase()
-  );
-  const id = existente?.id ?? `pac-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const registro: PacienteSalvo = { ...p, nome: p.nome.trim(), id };
-  const next = existente
-    ? list.map((x) => (x.id === id ? registro : x))
-    : [registro, ...list];
-  window.localStorage.setItem(pacientesKey(), JSON.stringify(next.slice(0, 50)));
-  notifyStorage();
-  return id;
-}
-
-export function removePaciente(id: string) {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(
-    pacientesKey(),
-    JSON.stringify(getPacientes().filter((p) => p.id !== id))
-  );
-  notifyStorage();
 }
 
 export interface PerfilProfissional {
@@ -71,105 +18,119 @@ export interface PerfilProfissional {
   logoDataUrl?: string;
 }
 
-function isBrowser() {
-  return typeof window !== "undefined";
+export const PERFIL_VAZIO: PerfilProfissional = {
+  nome: "",
+  cro: "",
+  uf: "",
+  especialidade: "",
+  clinica: "",
+  endereco: "",
+  telefone: "",
+  logoDataUrl: "",
+};
+
+export interface ItemCatalogoSalvo {
+  id: string;
+  produto: string;
+  substancia: string;
+  apresentacao: string;
+  laboratorio: string;
+  tarja: string;
+  url: string;
+  salvoEm: string;
+}
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    cache: "no-store",
+    headers: init?.body
+      ? { "Content-Type": "application/json", ...(init?.headers ?? {}) }
+      : init?.headers,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = typeof data?.error === "string" ? data.error : "Não foi possível acessar os dados salvos.";
+    throw new Error(msg);
+  }
+  return data as T;
 }
 
 function notifyStorage() {
-  if (!isBrowser()) return;
-  window.dispatchEvent(new Event("odontofarma:storage"));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("odontofarma:storage"));
+  }
 }
 
 export function subscribeStorage(callback: () => void) {
-  if (!isBrowser()) return () => {};
-  const handler = (e: StorageEvent) => {
-    if (!e.key || e.key.startsWith(`odontofarma:${getStorageScope()}:`)) callback();
-  };
+  if (typeof window === "undefined") return () => {};
   const custom = () => callback();
-  window.addEventListener("storage", handler);
   window.addEventListener("odontofarma:storage", custom);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener("odontofarma:storage", custom);
+  return () => window.removeEventListener("odontofarma:storage", custom);
+}
+
+export async function loadCalculos(): Promise<CalculoSalvo[]> {
+  const { calculos } = await api<{ calculos: CalculoSalvo[] }>("/api/data/calculos");
+  return Array.isArray(calculos) ? calculos : [];
+}
+
+export async function saveCalculo(calculo: CalculoSalvo) {
+  await api("/api/data/calculos", { method: "POST", body: JSON.stringify(calculo) });
+  notifyStorage();
+}
+
+export async function removeCalculo(id: string) {
+  await api(`/api/data/calculos?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+  notifyStorage();
+}
+
+export async function loadPacientes(): Promise<PacienteSalvo[]> {
+  const { pacientes } = await api<{ pacientes: PacienteSalvo[] }>("/api/data/pacientes");
+  return Array.isArray(pacientes) ? pacientes : [];
+}
+
+export async function savePaciente(p: Omit<PacienteSalvo, "id">): Promise<PacienteSalvo> {
+  const { paciente } = await api<{ paciente: PacienteSalvo }>("/api/data/pacientes", {
+    method: "POST",
+    body: JSON.stringify(p),
+  });
+  notifyStorage();
+  return paciente;
+}
+
+export async function removePaciente(id: string) {
+  await api(`/api/data/pacientes?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+  notifyStorage();
+}
+
+export async function loadPerfil(): Promise<PerfilProfissional> {
+  const { perfil } = await api<{ perfil: PerfilProfissional | null }>("/api/data/perfil");
+  return perfil ?? PERFIL_VAZIO;
+}
+
+export async function savePerfil(perfil: PerfilProfissional) {
+  await api("/api/data/perfil", { method: "PUT", body: JSON.stringify(perfil) });
+  notifyStorage();
+}
+
+export async function loadCatalogo(): Promise<{ salvos: ItemCatalogoSalvo[]; sugestoesCarregadas: boolean }> {
+  const data = await api<{ salvos: ItemCatalogoSalvo[]; sugestoesCarregadas: boolean }>("/api/data/catalogo");
+  return {
+    salvos: Array.isArray(data.salvos) ? data.salvos : [],
+    sugestoesCarregadas: Boolean(data.sugestoesCarregadas),
   };
 }
 
-export function getCalculosSnapshot() {
-  if (!isBrowser()) return null;
-  return window.localStorage.getItem(calcKey());
-}
-
-export function getCalculosServerSnapshot() {
-  return null;
-}
-
-export function getPerfilSnapshot() {
-  if (!isBrowser()) return null;
-  return window.localStorage.getItem(perfilKey());
-}
-
-export function getPerfilServerSnapshot() {
-  return null;
-}
-
-export function getCalculos(): CalculoSalvo[] {
-  if (!isBrowser()) return [];
-  try {
-    const raw = window.localStorage.getItem(calcKey());
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveCalculo(calculo: CalculoSalvo) {
-  if (!isBrowser()) return;
-  const list = getCalculos();
-  list.unshift(calculo);
-  // keep last 200
-  window.localStorage.setItem(calcKey(), JSON.stringify(list.slice(0, 200)));
-  notifyStorage();
-}
-
-export function getPerfil(): PerfilProfissional {
-  if (!isBrowser()) return { nome: "", cro: "", uf: "", especialidade: "", clinica: "", endereco: "", telefone: "", logoDataUrl: "" };
-  try {
-    const raw = window.localStorage.getItem(perfilKey());
-    if (!raw) return { nome: "", cro: "", uf: "", especialidade: "", clinica: "", endereco: "", telefone: "", logoDataUrl: "" };
-    const parsed = JSON.parse(raw);
-    return {
-      nome: parsed?.nome ?? "",
-      cro: parsed?.cro ?? "",
-      uf: parsed?.uf ?? "",
-      especialidade: parsed?.especialidade ?? "",
-      clinica: parsed?.clinica ?? "",
-      endereco: parsed?.endereco ?? "",
-      telefone: parsed?.telefone ?? "",
-      logoDataUrl: parsed?.logoDataUrl ?? "",
-    };
-  } catch {
-    return { nome: "", cro: "", uf: "", especialidade: "" };
-  }
-}
-
-export function savePerfil(perfil: PerfilProfissional) {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(perfilKey(), JSON.stringify(perfil));
-  notifyStorage();
-}
-
-export function removeCalculo(id: string) {
-  if (!isBrowser()) return;
-  const next = getCalculos().filter((c) => c.id !== id);
-  window.localStorage.setItem(calcKey(), JSON.stringify(next));
+export async function saveCatalogo(salvos: ItemCatalogoSalvo[], sugestoesCarregadas?: boolean) {
+  await api("/api/data/catalogo", {
+    method: "PUT",
+    body: JSON.stringify({ salvos, sugestoesCarregadas }),
+  });
   notifyStorage();
 }
 
 export function makeCalculoId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
-
 
 export type { DadosCrianca };
