@@ -19,6 +19,7 @@ import { cn } from "cn";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
 import { abrirOnboarding } from "@/components/onboarding";
+import { abrirOnboardingMobile } from "@/lib/onboarding";
 import { InstallAppButton } from "@/components/install-app";
 
 const items = [
@@ -120,6 +121,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={() => {
+            abrirOnboardingMobile();
             abrirOnboarding();
             onNavigate?.();
           }}

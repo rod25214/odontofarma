@@ -24,6 +24,11 @@ import { cn } from "cn";
 const STORAGE_KEY = "odontofarma:onboarding:v1";
 export const ONBOARDING_EVENT = "odontofarma:onboarding";
 
+export function isMobileViewport() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 767px)").matches;
+}
+
 interface PassoOnboarding {
   titulo: string;
   descricao: string;
@@ -94,6 +99,7 @@ export function Onboarding() {
   }, []);
 
   useEffect(() => {
+    if (!isMobileViewport()) return;
     try {
       if (!window.localStorage.getItem(STORAGE_KEY)) {
         const timer = window.setTimeout(() => setAberto(true), 500);
@@ -106,6 +112,7 @@ export function Onboarding() {
 
   useEffect(() => {
     const abrir = () => {
+      if (!isMobileViewport()) return;
       setIndice(0);
       setAberto(true);
     };
