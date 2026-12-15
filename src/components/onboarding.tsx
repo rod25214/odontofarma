@@ -99,7 +99,9 @@ export function Onboarding() {
   }, []);
 
   useEffect(() => {
-    if (!isMobileViewport()) return;
+    // Mobile uses the new questionnaire onboarding, so this dialog only
+    // auto-opens outside the mobile viewport (desktop).
+    if (isMobileViewport()) return;
     try {
       if (!window.localStorage.getItem(STORAGE_KEY)) {
         const timer = window.setTimeout(() => setAberto(true), 500);
@@ -112,7 +114,7 @@ export function Onboarding() {
 
   useEffect(() => {
     const abrir = () => {
-      if (!isMobileViewport()) return;
+      if (isMobileViewport()) return;
       setIndice(0);
       setAberto(true);
     };
