@@ -72,6 +72,19 @@ create table if not exists public.onboarding_respostas (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.aceites (
+  user_id text primary key,
+  privacidade_versao text not null default '',
+  privacidade_aceita_em timestamptz,
+  termos_versao text not null default '',
+  termos_aceito_em timestamptz,
+  cookies_versao text not null default '',
+  cookies_aceito_em timestamptz,
+  origem text not null default 'app',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists calculos_user_id_idx on public.calculos (user_id, created_at desc);
 create index if not exists pacientes_user_id_idx on public.pacientes (user_id, created_at desc);
 create index if not exists catalogo_salvos_user_id_idx on public.catalogo_salvos (user_id, salvo_em desc);
@@ -84,3 +97,4 @@ alter table public.calculos enable row level security;
 alter table public.catalogo_salvos enable row level security;
 alter table public.catalogo_meta enable row level security;
 alter table public.onboarding_respostas enable row level security;
+alter table public.aceites enable row level security;

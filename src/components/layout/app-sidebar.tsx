@@ -29,6 +29,7 @@ const items = [
   { href: "/receitas", label: "Receitas", icon: FileText, description: "Prescrições" },
   { href: "/historico", label: "Histórico", icon: History, description: "Cálculos salvos" },
   { href: "/estudo", label: "Estudo", icon: GraduationCap, description: "Casos interativos" },
+  { href: "/perfil", label: "Perfil", icon: User, description: "Conta e exclusão" },
 ];
 
 export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -101,8 +102,36 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
           </p>
           {user ? (
             <div className="flex flex-col gap-2">
-              <p className="truncate font-medium">{user.name || user.email}</p>
-              {user.name ? <p className="truncate text-muted-foreground">{user.email}</p> : null}
+              <Link
+                href="/perfil"
+                onClick={onNavigate}
+                className="group flex items-center gap-2 rounded-lg -mx-1 px-1 py-1 text-left transition-colors hover:bg-muted/60"
+                aria-label="Abrir perfil"
+              >
+                {user.picture ? (
+                  <Image
+                    src={user.picture}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-6 shrink-0 rounded-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                    {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium group-hover:text-primary">
+                    {user.name || user.email}
+                  </span>
+                  {user.name ? (
+                    <span className="block truncate text-muted-foreground">{user.email}</span>
+                  ) : null}
+                </span>
+                <User className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
+              </Link>
               <button
                 type="button"
                 onClick={() => signOut()}

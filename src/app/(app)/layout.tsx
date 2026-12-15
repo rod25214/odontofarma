@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Onboarding } from "@/components/onboarding";
 import { OnboardingMobile } from "@/components/onboarding-mobile";
+import { ConsentGate } from "@/components/consent-gate";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -50,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <Onboarding />
       <OnboardingMobile />
+      <ConsentGate />
     </div>
   );
 }
