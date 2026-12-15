@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/auth-provider";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +14,18 @@ export const metadata: Metadata = {
   description: "Cálculo farmacológico odontopediátrico",
   icons: {
     icon: [{ url: "/Icon.png", type: "image/png" }],
-    apple: [{ url: "/Icon.png", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
+  appleWebApp: {
+    capable: true,
+    title: "OdontoFarma",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1220",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -25,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>{children}</AuthProvider>
+        <PwaRegister />
         <a
           href="https://cursos.cruzeirodosul.edu.br/grad-odontologia-cruzeiro-do-sul/p"
           target="_blank"

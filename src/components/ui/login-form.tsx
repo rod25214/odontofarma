@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
+import { InstallAppButton } from "@/components/install-app";
 
 // Vertex shader source code
 const vertexSmokeySource = `
@@ -268,6 +269,8 @@ export function LoginForm() {
         </svg>
         {redirecting ? "Redirecionando para o Google..." : "Entrar com o Google"}
       </button>
+
+      <InstallAppButton />
 
       <p className="text-center text-xs text-gray-400">
         Seus dados ficam salvos na sua conta Google.

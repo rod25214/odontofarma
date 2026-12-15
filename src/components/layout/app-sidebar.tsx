@@ -19,6 +19,7 @@ import { cn } from "cn";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
 import { abrirOnboarding } from "@/components/onboarding";
+import { InstallAppButton } from "@/components/install-app";
 
 const items = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, description: "Visão geral" },
@@ -115,6 +116,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
             </Link>
           )}
         </div>
+        <InstallAppButton compact />
         <button
           type="button"
           onClick={() => {
