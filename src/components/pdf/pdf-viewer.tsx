@@ -51,11 +51,10 @@ import { TilingLayer, TilingPluginPackage } from "@embedpdf/plugin-tiling/react"
 import {
   useIsViewportGated,
   useViewportCapability,
-  useViewportRef,
   Viewport,
   ViewportPluginPackage,
 } from "@embedpdf/plugin-viewport/react"
-import { useZoom, ZoomPluginPackage } from "@embedpdf/plugin-zoom/react"
+import { useZoom, ZoomMode, ZoomPluginPackage } from "@embedpdf/plugin-zoom/react"
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
@@ -114,8 +113,10 @@ let sharedEnginePromise: Promise<PdfEngine> | null = null
 
 function loadSharedPdfEngine() {
   sharedEnginePromise ??= import(
-    "@embedpdf/engines/pdfium-worker-engine"
-  ).then(({ createPdfiumEngine }) => createPdfiumEngine(PDFIUM_WASM_URL, {}))
+    "@embedpdf/engines/pdfium-direct-engine"
+  ).then(({ createPdfiumEngine }) =>
+    createPdfiumEngine(PDFIUM_WASM_URL, { fontFallback: null })
+  )
 
   return sharedEnginePromise
 }
@@ -1298,22 +1299,17 @@ function PDFViewerScrollAreaViewport({
   className?: string
   documentId: string
 }) {
-  const viewportRef = useViewportRef(documentId)
-  const { provides: viewport } = useViewportCapability()
   const isGated = useIsViewportGated(documentId)
-  const viewportGap = viewport?.getViewportGap() ?? 0
+  const { provides: viewport } = useViewportCapability()
+
+  React.useEffect(() => {
+    if (!viewport || !isGated) return
+    viewport.releaseGate("zoom", documentId)
+  }, [documentId, isGated, viewport])
 
   return (
     <Viewport documentId={documentId} className={className}>
-      <ScrollArea className="absolute inset-0">
-        <ScrollAreaViewport
-          ref={viewportRef}
-          className="relative select-none"
-          style={{ padding: viewportGap }}
-        >
-          {isGated ? null : children}
-        </ScrollAreaViewport>
-      </ScrollArea>
+      {isGated ? null : children}
     </Viewport>
   )
 }
@@ -1779,6 +1775,7 @@ function PDFViewerInner({
   React.useEffect(() => {
     if (!pdfDocument || !zoom) return
     if (initialZoomDocumentRef.current === documentId) return
+    if (defaultZoom === DEFAULT_ZOOM) return
 
     initialZoomDocumentRef.current = documentId
     zoom.requestZoom(defaultZoom)
@@ -2515,7 +2512,7 @@ export const PDFViewer = React.forwardRef<PDFViewerHandle, PDFViewerProps>(
         scrollBehavior: "auto",
       }),
       createPluginRegistration(ZoomPluginPackage, {
-        defaultZoomLevel: defaultZoom,
+        defaultZoomLevel: defaultZoom === DEFAULT_ZOOM ? ZoomMode.Automatic : defaultZoom,
         minZoom: ZOOM_OPTIONS[0],
         maxZoom: ZOOM_OPTIONS[ZOOM_OPTIONS.length - 1],
       }),
