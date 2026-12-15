@@ -214,6 +214,15 @@ export function LoginForm() {
 
   const isSignUp = mode === "signup";
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get("error_description") || params.get("error");
+    if (error) {
+      toast.error(`Não foi possível entrar: ${error}`);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!configured) {
@@ -238,11 +247,17 @@ export function LoginForm() {
   }
 
   async function handleGoogle() {
-    if (!supabase) return;
+    if (!supabase) {
+      toast.error("Supabase não configurado. Defina as variáveis de ambiente.");
+      return;
+    }
     setLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: "select_account" },
+      },
     });
     setLoading(false);
     if (error) toast.error(error.message);
@@ -256,7 +271,7 @@ export function LoginForm() {
           onClick={() => router.push("/")}
           className="w-full flex items-center justify-center py-3 px-4 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold transition-all duration-300"
         >
-          Ir para o dashboard
+          Ir para o painel
         </button>
       </div>
     );
@@ -266,10 +281,10 @@ export function LoginForm() {
     <div className="w-full max-w-sm p-8 space-y-6 bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 shadow-2xl">
       <div className="text-center">
         <h2 className="text-3xl font-bold text-white">
-          {isSignUp ? "Create Account" : "Welcome Back"}
+          {isSignUp ? "Criar conta" : "Bem-vindo de volta"}
         </h2>
         <p className="mt-2 text-sm text-gray-300">
-          {isSignUp ? "Sign up to get started" : "Sign in to continue"}
+          {isSignUp ? "Cadastre-se para começar" : "Entre para continuar"}
         </p>
       </div>
       <form className="space-y-8" onSubmit={handleSubmit}>
@@ -289,7 +304,7 @@ export function LoginForm() {
             className="absolute text-sm text-gray-300 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:left-0 peer-focus:text-blue-400 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6"
           >
             <User className="inline-block mr-2 -mt-1" size={16} />
-            Email Address
+            E-mail
           </label>
         </div>
         {/* Password Input with Animated Label */}
@@ -308,14 +323,14 @@ export function LoginForm() {
             className="absolute text-sm text-gray-300 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:left-0 peer-focus:text-blue-400 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6"
           >
             <Lock className="inline-block mr-2 -mt-1" size={16} />
-            Password
+            Senha
           </label>
         </div>
 
         {!isSignUp && (
           <div className="flex items-center justify-between">
             <a href="#" className="text-xs text-gray-300 hover:text-white transition">
-              Forgot Password?
+              Esqueceu a senha?
             </a>
           </div>
         )}
@@ -325,14 +340,14 @@ export function LoginForm() {
           disabled={loading || !configured}
           className="group w-full flex items-center justify-center py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg text-white font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500 transition-all duration-300"
         >
-          {loading ? "..." : isSignUp ? "Create Account" : "Sign In"}
+          {loading ? "..." : isSignUp ? "Criar conta" : "Entrar"}
           <ArrowRight className="ml-2 h-5 w-5 transform group-hover:translate-x-1 transition-transform" />
         </button>
 
         {/* Divider */}
         <div className="relative flex py-2 items-center">
           <div className="flex-grow border-t border-gray-400/30"></div>
-          <span className="flex-shrink mx-4 text-gray-400 text-xs">OR CONTINUE WITH</span>
+          <span className="flex-shrink mx-4 text-gray-400 text-xs">OU CONTINUE COM</span>
           <div className="flex-grow border-t border-gray-400/30"></div>
         </div>
 
@@ -349,17 +364,17 @@ export function LoginForm() {
             <path fill="#4CAF50" d="M24 45.5c5.613 0 10.553-2.306 14.802-6.341l-5.839-5.841C30.842 35.846 27.059 38 24 38c-5.039 0-9.345-2.608-11.124-6.481l-6.571 4.819C9.642 41.277 16.318 45.5 24 45.5z"></path>
             <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l5.839 5.841C44.196 35.123 45.5 29.837 45.5 24c0-1.538-.135-3.022-.389-4.417z"></path>
           </svg>
-          Sign in with Google
+          Entrar com o Google
         </button>
       </form>
       <p className="text-center text-xs text-gray-400">
-        {isSignUp ? "Already have an account? " : "Don't have an account? "}
+        {isSignUp ? "Já tem uma conta? " : "Não tem uma conta? "}
         <button
           type="button"
           onClick={() => setMode(isSignUp ? "signin" : "signup")}
           className="font-semibold text-blue-400 hover:text-blue-300 transition"
         >
-          {isSignUp ? "Sign In" : "Sign Up"}
+          {isSignUp ? "Entrar" : "Criar conta"}
         </button>
       </p>
     </div>

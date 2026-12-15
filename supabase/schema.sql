@@ -1,4 +1,4 @@
--- Execute este arquivo no SQL Editor do Supabase (projeto mbygeomplpoypmzwyupk)
+-- Execute este arquivo no SQL Editor do Supabase (projeto fowgreliqxqcnufgxroi)
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
