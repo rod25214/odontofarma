@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-[100dvh] bg-muted/40 pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-[100dvh] bg-muted/40">
       <aside className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-72 lg:flex-col border-r border-border/70 bg-card/95 backdrop-blur-xl">
         <AppSidebar />
       </aside>

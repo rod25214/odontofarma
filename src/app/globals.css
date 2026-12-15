@@ -136,12 +136,22 @@
     color-scheme: dark;
   }
 
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    /* The bottom background follows the theme (light :root / dark .dark). */
+    background: var(--background);
+  }
+
   body {
     @apply bg-background text-foreground;
+    min-height: 100vh;
+    min-height: 100dvh;
     overscroll-behavior-y: none;
-    /* Paint the strip behind the system navigation bar with the page colour. */
+    /* Safe area in ONE place only: here on body. Do not add safe-area
+       padding-bottom again on layout containers/main (no double count). */
     padding-bottom: env(safe-area-inset-bottom);
-    background-color: var(--background);
   }
   html {
     @apply font-sans;
