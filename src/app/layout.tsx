@@ -26,7 +26,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // The app theme is always dark ("dark" class on <html>), so it must never use the light #ffffff theme-color - that white is what paints the strip above the Android nav bar.
   themeColor: "#0b1220",
-  viewportFit: "cover",
+  // Do NOT use viewportFit: "cover": in the installed app it makes the
+  // page draw under the system navigation bar, and the seam shows as a
+  // white line above the 3 buttons on every page. Without "cover" the
+  // page stops above the bar and the bar takes theme_color (#0b1220).
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
