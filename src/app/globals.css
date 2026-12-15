@@ -121,14 +121,31 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  :root {
+    color-scheme: light;
+  }
+
+  /* Light mode: the browser paints the bottom strip with the light page
+     background, so no white line appears above the Android nav bar. */
+  :root:not(.dark) {
+    background-color: var(--background);
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-background text-foreground;
     overscroll-behavior-y: none;
+    /* Paint the strip behind the system navigation bar with the page colour. */
+    padding-bottom: env(safe-area-inset-bottom);
+    background-color: var(--background);
   }
   html {
     @apply font-sans;
     background-color: var(--background);
-    color-scheme: dark;
     overscroll-behavior-y: none;
   }
 }
