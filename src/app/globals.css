@@ -123,9 +123,13 @@
   }
   body {
     @apply bg-background text-foreground;
+    overscroll-behavior-y: none;
   }
   html {
     @apply font-sans;
+    background-color: var(--background);
+    color-scheme: dark;
+    overscroll-behavior-y: none;
   }
 }
 @keyframes fade-in {
