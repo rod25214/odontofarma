@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -555,10 +556,9 @@ export function OnboardingMobile() {
           </div>
           <BolhaTitulo title="Obrigado pelas respostas! O que você quer fazer agora?" />
           <div className="flex flex-col gap-3 px-5 pt-1">
-            <a
-              href="https://cursos.cruzeirodosul.edu.br/grad-odontologia-cruzeiro-do-sul/p"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/tcc"
+              onClick={() => concluir(answers, "respondido")}
               className="flex min-h-[84px] w-full items-center gap-3.5 p-4 text-left no-underline"
               style={{
                 borderRadius: 18,
@@ -579,7 +579,7 @@ export function OnboardingMobile() {
                   Entenda por que o OdontoFarma foi criado e acesse o trabalho.
                 </span>
               </span>
-            </a>
+            </Link>
             <a
               href="https://cursos.cruzeirodosul.edu.br/grad-odontologia-cruzeiro-do-sul/p"
               target="_blank"

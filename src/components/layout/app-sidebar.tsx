@@ -13,6 +13,7 @@ import {
   Users,
   ShieldCheck,
   GraduationCap,
+  BookOpen,
   Sparkles,
 } from "lucide-react";
 import { cn } from "cn";
@@ -29,6 +30,7 @@ const items = [
   { href: "/receitas", label: "Receitas", icon: FileText, description: "Prescrições" },
   { href: "/historico", label: "Histórico", icon: History, description: "Cálculos salvos" },
   { href: "/estudo", label: "Estudo", icon: GraduationCap, description: "Casos interativos" },
+  { href: "/tcc", label: "TCC", icon: BookOpen, description: "Trabalho de conclusão" },
   { href: "/perfil", label: "Perfil", icon: User, description: "Conta e exclusão" },
 ];
 
