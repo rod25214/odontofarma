@@ -12,8 +12,10 @@ import {
 import { cn } from "cn";
 import {
   ONBOARDING_MOBILE_EVENT,
+  carregarOnboardingMobileDoSupabase,
   lerOnboardingMobile,
   salvarOnboardingMobile,
+  sincronizarOnboardingMobile,
   type MobileOnboardingAnswers,
 } from "@/lib/onboarding";
 import type { Pergunta } from "@/lib/onboarding-data";
@@ -208,14 +210,16 @@ export function OnboardingMobile() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const concluir = useCallback(
-    (finalAnswers: MobileOnboardingAnswers) => {
-      salvarOnboardingMobile(finalAnswers);
+    (finalAnswers: MobileOnboardingAnswers, status: "respondido" | "pulou" = "respondido") => {
+      salvarOnboardingMobile(finalAnswers, status);
       setVisible(false);
     },
     []
   );
 
   useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
     const abrir = () => {
       if (!window.matchMedia("(max-width: 767px)").matches) return;
       const saved = lerOnboardingMobile();
@@ -224,25 +228,26 @@ export function OnboardingMobile() {
       setVisible(true);
     };
 
-    try {
-      if (!lerOnboardingMobile()) {
-        const t = window.setTimeout(() => {
-          if (window.matchMedia("(max-width: 767px)").matches) {
-            setVisible(true);
-          }
-        }, 500);
-        const cleanup = () => window.clearTimeout(t);
-        window.addEventListener(ONBOARDING_MOBILE_EVENT, abrir);
-        return () => {
-          cleanup();
-          window.removeEventListener(ONBOARDING_MOBILE_EVENT, abrir);
-        };
-      }
-    } catch {
-      // sem storage: não abre sozinho
+    // Primeira vez neste aparelho: pode já ter respondido/pulado em outro
+    // aparelho. O Supabase decide; o localStorage local é só reserva.
+    if (!lerOnboardingMobile()) {
+      timer = window.setTimeout(async () => {
+        if (!window.matchMedia("(max-width: 767px)").matches) return;
+        const remoto = await carregarOnboardingMobileDoSupabase();
+        if (cancelled) return;
+        if (remoto) {
+          salvarOnboardingMobile(remoto.answers, remoto.status ?? "respondido");
+          return;
+        }
+        if (!cancelled) setVisible(true);
+      }, 500);
     }
     window.addEventListener(ONBOARDING_MOBILE_EVENT, abrir);
-    return () => window.removeEventListener(ONBOARDING_MOBILE_EVENT, abrir);
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener(ONBOARDING_MOBILE_EVENT, abrir);
+    };
   }, []);
 
   useEffect(() => {
@@ -297,7 +302,7 @@ export function OnboardingMobile() {
     if (!pergunta || !podeContinuar()) return;
     if (step === TOTAL) {
       const finalAnswers = { ...answers };
-      salvarOnboardingMobile(finalAnswers);
+      salvarOnboardingMobile(finalAnswers, "respondido");
       setStep(TOTAL + 1);
       return;
     }
@@ -313,7 +318,14 @@ export function OnboardingMobile() {
   }
 
   function entrar() {
-    concluir(answers);
+    concluir(answers, "respondido");
+  }
+
+  function pular() {
+    // Pular também salva no Supabase, com a marca de pulado e o que já foi
+    // respondido até aqui (vazio se pulou na tela inicial).
+    void sincronizarOnboardingMobile(answers, "pulou");
+    concluir(answers, "pulou");
   }
 
   return (
@@ -392,7 +404,7 @@ export function OnboardingMobile() {
           </button>
           <button
             type="button"
-            onClick={entrar}
+            onClick={pular}
             className="mt-3.5 w-full cursor-pointer"
             style={{
               padding: 16,

@@ -57,6 +57,21 @@ create table if not exists public.catalogo_meta (
   sugestoes_em timestamptz
 );
 
+create table if not exists public.onboarding_respostas (
+  user_id text primary key,
+  status text not null default 'pulou' check (status in ('respondido', 'pulou')),
+  perfil text,
+  como text,
+  dificuldade text,
+  frequencia text,
+  hoje text,
+  recursos jsonb not null default '[]'::jsonb,
+  ack boolean not null default false,
+  answers jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists calculos_user_id_idx on public.calculos (user_id, created_at desc);
 create index if not exists pacientes_user_id_idx on public.pacientes (user_id, created_at desc);
 create index if not exists catalogo_salvos_user_id_idx on public.catalogo_salvos (user_id, salvo_em desc);
@@ -68,3 +83,4 @@ alter table public.pacientes enable row level security;
 alter table public.calculos enable row level security;
 alter table public.catalogo_salvos enable row level security;
 alter table public.catalogo_meta enable row level security;
+alter table public.onboarding_respostas enable row level security;
