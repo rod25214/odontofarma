@@ -10,5 +10,11 @@ export async function POST() {
     path: "/",
     maxAge: 0,
   });
+  res.cookies.set("of_uid", "", {
+    httpOnly: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
   return res;
 }

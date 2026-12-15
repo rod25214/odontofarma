@@ -86,5 +86,13 @@ export async function GET(req: NextRequest) {
     path: "/",
     maxAge: sessionMaxAge,
   });
+  // ID público usado só para separar os dados salvos no navegador por perfil.
+  res.cookies.set("of_uid", encodeURIComponent(String(profile.sub)), {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: origin.startsWith("https://"),
+    path: "/",
+    maxAge: sessionMaxAge,
+  });
   return res;
 }

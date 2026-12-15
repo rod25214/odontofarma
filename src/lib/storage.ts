@@ -1,8 +1,20 @@
 import type { CalculoSalvo, DadosCrianca } from "./types";
+import { getStorageScope, migrateLegacyKey, scopedKey } from "./user-storage";
 
-const CALC_KEY = "odontofarma:calculos";
-const PERFIL_KEY = "odontofarma:perfil";
-const PACIENTES_KEY = "odontofarma:pacientes";
+function calcKey() {
+  migrateLegacyKey("calculos");
+  return scopedKey("calculos");
+}
+
+function perfilKey() {
+  migrateLegacyKey("perfil");
+  return scopedKey("perfil");
+}
+
+function pacientesKey() {
+  migrateLegacyKey("pacientes");
+  return scopedKey("pacientes");
+}
 
 export interface PacienteSalvo {
   id: string;
@@ -14,7 +26,7 @@ export interface PacienteSalvo {
 export function getPacientes(): PacienteSalvo[] {
   if (!isBrowser()) return [];
   try {
-    const raw = window.localStorage.getItem(PACIENTES_KEY);
+    const raw = window.localStorage.getItem(pacientesKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -34,7 +46,7 @@ export function savePaciente(p: Omit<PacienteSalvo, "id">): string {
   const next = existente
     ? list.map((x) => (x.id === id ? registro : x))
     : [registro, ...list];
-  window.localStorage.setItem(PACIENTES_KEY, JSON.stringify(next.slice(0, 50)));
+  window.localStorage.setItem(pacientesKey(), JSON.stringify(next.slice(0, 50)));
   notifyStorage();
   return id;
 }
@@ -42,7 +54,7 @@ export function savePaciente(p: Omit<PacienteSalvo, "id">): string {
 export function removePaciente(id: string) {
   if (!isBrowser()) return;
   window.localStorage.setItem(
-    PACIENTES_KEY,
+    pacientesKey(),
     JSON.stringify(getPacientes().filter((p) => p.id !== id))
   );
   notifyStorage();
@@ -71,7 +83,7 @@ function notifyStorage() {
 export function subscribeStorage(callback: () => void) {
   if (!isBrowser()) return () => {};
   const handler = (e: StorageEvent) => {
-    if (!e.key || e.key === CALC_KEY || e.key === PERFIL_KEY || e.key === PACIENTES_KEY) callback();
+    if (!e.key || e.key.startsWith(`odontofarma:${getStorageScope()}:`)) callback();
   };
   const custom = () => callback();
   window.addEventListener("storage", handler);
@@ -84,7 +96,7 @@ export function subscribeStorage(callback: () => void) {
 
 export function getCalculosSnapshot() {
   if (!isBrowser()) return null;
-  return window.localStorage.getItem(CALC_KEY);
+  return window.localStorage.getItem(calcKey());
 }
 
 export function getCalculosServerSnapshot() {
@@ -93,7 +105,7 @@ export function getCalculosServerSnapshot() {
 
 export function getPerfilSnapshot() {
   if (!isBrowser()) return null;
-  return window.localStorage.getItem(PERFIL_KEY);
+  return window.localStorage.getItem(perfilKey());
 }
 
 export function getPerfilServerSnapshot() {
@@ -103,7 +115,7 @@ export function getPerfilServerSnapshot() {
 export function getCalculos(): CalculoSalvo[] {
   if (!isBrowser()) return [];
   try {
-    const raw = window.localStorage.getItem(CALC_KEY);
+    const raw = window.localStorage.getItem(calcKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -117,14 +129,14 @@ export function saveCalculo(calculo: CalculoSalvo) {
   const list = getCalculos();
   list.unshift(calculo);
   // keep last 200
-  window.localStorage.setItem(CALC_KEY, JSON.stringify(list.slice(0, 200)));
+  window.localStorage.setItem(calcKey(), JSON.stringify(list.slice(0, 200)));
   notifyStorage();
 }
 
 export function getPerfil(): PerfilProfissional {
   if (!isBrowser()) return { nome: "", cro: "", uf: "", especialidade: "", clinica: "", endereco: "", telefone: "", logoDataUrl: "" };
   try {
-    const raw = window.localStorage.getItem(PERFIL_KEY);
+    const raw = window.localStorage.getItem(perfilKey());
     if (!raw) return { nome: "", cro: "", uf: "", especialidade: "", clinica: "", endereco: "", telefone: "", logoDataUrl: "" };
     const parsed = JSON.parse(raw);
     return {
@@ -144,14 +156,14 @@ export function getPerfil(): PerfilProfissional {
 
 export function savePerfil(perfil: PerfilProfissional) {
   if (!isBrowser()) return;
-  window.localStorage.setItem(PERFIL_KEY, JSON.stringify(perfil));
+  window.localStorage.setItem(perfilKey(), JSON.stringify(perfil));
   notifyStorage();
 }
 
 export function removeCalculo(id: string) {
   if (!isBrowser()) return;
   const next = getCalculos().filter((c) => c.id !== id);
-  window.localStorage.setItem(CALC_KEY, JSON.stringify(next));
+  window.localStorage.setItem(calcKey(), JSON.stringify(next));
   notifyStorage();
 }
 

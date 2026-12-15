@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Pill, Search, ShieldCheck, BookOpen, ExternalLink } from "lucide-react";
+import { migrateLegacyKey, scopedKey } from "@/lib/user-storage";
 
 type ItemSalvo = {
   id: string;
@@ -19,13 +20,20 @@ type ItemSalvo = {
   salvoEm: string;
 };
 
-const SAVED_KEY = "odontofarma:catalogo-salvos";
-const SUGESTOES_KEY = "odontofarma:catalogo-sugestoes";
+function savedKey() {
+  migrateLegacyKey("catalogo-salvos");
+  return scopedKey("catalogo-salvos");
+}
+
+function sugestoesKey() {
+  migrateLegacyKey("catalogo-sugestoes");
+  return scopedKey("catalogo-sugestoes");
+}
 
 function carregarSalvos(): ItemSalvo[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(SAVED_KEY);
+    const raw = window.localStorage.getItem(savedKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -36,7 +44,7 @@ function carregarSalvos(): ItemSalvo[] {
 
 function salvarSalvos(items: ItemSalvo[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(SAVED_KEY, JSON.stringify(items));
+  window.localStorage.setItem(savedKey(), JSON.stringify(items));
 }
 
 export default function CatalogoPage() {
@@ -50,7 +58,7 @@ export default function CatalogoPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.localStorage.getItem(SUGESTOES_KEY)) return;
+    if (window.localStorage.getItem(sugestoesKey())) return;
     let cancelado = false;
     async function carregarSugestoes() {
       const termos = ["amoxicilina", "dipirona", "paracetamol", "ibuprofeno", "lidocaína"];
@@ -85,7 +93,7 @@ export default function CatalogoPage() {
       const final = [...novos, ...atuais];
       salvarSalvos(final);
       setSalvos(final);
-      window.localStorage.setItem(SUGESTOES_KEY, "1");
+      window.localStorage.setItem(sugestoesKey(), "1");
     }
     carregarSugestoes();
     return () => {
