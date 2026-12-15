@@ -1,10 +1,4 @@
 import type { CalculoSalvo, DadosCrianca } from "./types";
-import { supabase } from "./supabase";
-import {
-  pushCalculo,
-  removeCalculoRemote,
-  pushPerfil,
-} from "./supabase-sync";
 
 const CALC_KEY = "odontofarma:calculos";
 const PERFIL_KEY = "odontofarma:perfil";
@@ -125,11 +119,6 @@ export function saveCalculo(calculo: CalculoSalvo) {
   // keep last 200
   window.localStorage.setItem(CALC_KEY, JSON.stringify(list.slice(0, 200)));
   notifyStorage();
-  if (supabase) {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) pushCalculo(data.user.id, calculo).catch(() => {});
-    });
-  }
 }
 
 export function getPerfil(): PerfilProfissional {
@@ -157,11 +146,6 @@ export function savePerfil(perfil: PerfilProfissional) {
   if (!isBrowser()) return;
   window.localStorage.setItem(PERFIL_KEY, JSON.stringify(perfil));
   notifyStorage();
-  if (supabase) {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) pushPerfil(data.user.id, perfil).catch(() => {});
-    });
-  }
 }
 
 export function removeCalculo(id: string) {
@@ -169,11 +153,6 @@ export function removeCalculo(id: string) {
   const next = getCalculos().filter((c) => c.id !== id);
   window.localStorage.setItem(CALC_KEY, JSON.stringify(next));
   notifyStorage();
-  if (supabase) {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) removeCalculoRemote(data.user.id, id).catch(() => {});
-    });
-  }
 }
 
 export function makeCalculoId() {

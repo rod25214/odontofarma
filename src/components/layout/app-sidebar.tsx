@@ -18,7 +18,6 @@ import {
 import { cn } from "cn";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/components/auth-provider";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import { abrirOnboarding } from "@/components/onboarding";
 
 const items = [
@@ -92,11 +91,12 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="border-t border-border/70 p-4 flex flex-col gap-3">
         <div className="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs">
           <p className="mb-2 text-muted-foreground">
-            Nuvem: {isSupabaseConfigured() ? (user ? "conectada" : "disponível") : "local"}
+            Conta Google: {user ? "conectada" : "não conectada"}
           </p>
           {user ? (
             <div className="flex flex-col gap-2">
-              <p className="truncate font-medium">{user.email}</p>
+              <p className="truncate font-medium">{user.name || user.email}</p>
+              {user.name ? <p className="truncate text-muted-foreground">{user.email}</p> : null}
               <button
                 type="button"
                 onClick={() => signOut()}
