@@ -1235,13 +1235,31 @@ function PDFViewerThumbnailScrollArea({
       | null
     if (!win) return
 
-    setWindowState({
+    const nextWindowState = {
       start: win.start,
       end: win.end,
       items: win.items,
       totalHeight: win.totalHeight ?? thumbnailLayout.totalHeight,
+    }
+
+    setWindowState((previous) => {
+      if (
+        previous &&
+        previous.start === nextWindowState.start &&
+        previous.end === nextWindowState.end &&
+        previous.totalHeight === nextWindowState.totalHeight &&
+        previous.items.length === nextWindowState.items.length &&
+        previous.items.every(
+          (item, index) =>
+            item.pageIndex === nextWindowState.items[index]?.pageIndex
+        )
+      ) {
+        return previous
+      }
+
+      return nextWindowState
     })
-  }, [documentId, thumbnailLayout, thumbnailScope, windowState])
+  }, [documentId, thumbnailLayout, thumbnailScope])
 
   React.useEffect(() => {
     const viewport = viewportRef.current
