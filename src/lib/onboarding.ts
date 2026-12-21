@@ -2,6 +2,9 @@
 
 export const ONBOARDING_MOBILE_KEY = "odontofarma:onboarding-mobile:v1";
 export const ONBOARDING_MOBILE_EVENT = "odontofarma:onboarding-mobile";
+export const ONBOARDING_DESKTOP_KEY = "odontofarma:onboarding:v1";
+export const ONBOARDING_DONE_EVENT = "odontofarma:onboarding-done";
+export const ONBOARDING_MOBILE_DONE_EVENT = "odontofarma:onboarding-mobile-done";
 
 export type MobileOnboardingAnswers = {
   perfil: string | null;

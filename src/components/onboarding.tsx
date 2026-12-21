@@ -20,8 +20,9 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { cn } from "cn";
+import { ONBOARDING_DESKTOP_KEY, ONBOARDING_DONE_EVENT } from "@/lib/onboarding";
 
-const STORAGE_KEY = "odontofarma:onboarding:v1";
+const STORAGE_KEY = ONBOARDING_DESKTOP_KEY;
 export const ONBOARDING_EVENT = "odontofarma:onboarding";
 
 export function isMobileViewport() {
@@ -96,6 +97,7 @@ export function Onboarding() {
       // armazenamento indisponível: segue sem persistir
     }
     setAberto(false);
+    window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT));
   }, []);
 
   useEffect(() => {

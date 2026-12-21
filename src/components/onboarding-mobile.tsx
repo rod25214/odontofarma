@@ -13,6 +13,7 @@ import {
 import { cn } from "cn";
 import {
   ONBOARDING_MOBILE_EVENT,
+  ONBOARDING_MOBILE_DONE_EVENT,
   carregarOnboardingMobileDoSupabase,
   lerOnboardingMobile,
   salvarOnboardingMobile,
@@ -213,6 +214,7 @@ export function OnboardingMobile() {
   const concluir = useCallback(
     (finalAnswers: MobileOnboardingAnswers, status: "respondido" | "pulou" = "respondido") => {
       salvarOnboardingMobile(finalAnswers, status);
+      window.dispatchEvent(new Event(ONBOARDING_MOBILE_DONE_EVENT));
       setVisible(false);
     },
     []

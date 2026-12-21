@@ -34,6 +34,7 @@ export default function PerfilPage() {
         for (const key of [
           "odontofarma:onboarding:v1",
           "odontofarma:onboarding-mobile:v1",
+          "odontofarma:tour:v1",
           "odontofarma:aceite:v1",
           "odontofarma:theme",
         ]) {

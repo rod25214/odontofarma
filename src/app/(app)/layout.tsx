@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,22 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Onboarding } from "@/components/onboarding";
 import { OnboardingMobile } from "@/components/onboarding-mobile";
 import { ConsentGate } from "@/components/consent-gate";
+import { ProductTour, TOUR_MENU_EVENT } from "@/components/product-tour";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [tourMenu, setTourMenu] = useState(false);
+
+  useEffect(() => {
+    const aoMenuDoTour = (evento: Event) => {
+      const detalhe = (evento as CustomEvent<{ open?: boolean }>).detail;
+      const abrir = Boolean(detalhe?.open);
+      setTourMenu(abrir);
+      setOpen(abrir);
+    };
+    window.addEventListener(TOUR_MENU_EVENT, aoMenuDoTour);
+    return () => window.removeEventListener(TOUR_MENU_EVENT, aoMenuDoTour);
+  }, []);
 
   return (
     <div className="min-h-[100dvh] bg-muted/40">
@@ -22,8 +35,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="lg:pl-72">
         <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur-xl lg:hidden">
           <div className="flex items-center gap-3">
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger render={<Button variant="ghost" size="icon" />}>
+            <Sheet
+              open={open}
+              onOpenChange={(aberto) => {
+                setOpen(aberto);
+                if (!aberto) setTourMenu(false);
+              }}
+              modal={!tourMenu}
+              disablePointerDismissal={tourMenu}
+            >
+              <SheetTrigger
+                render={
+                  <Button
+                    data-tour="tour-menu"
+                    aria-label="Abrir menu"
+                    variant="ghost"
+                    size="icon"
+                  />
+                }
+              >
                 <Menu className="size-5" />
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-0">
@@ -49,6 +79,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
+      <ProductTour />
       <Onboarding />
       <OnboardingMobile />
       <ConsentGate />

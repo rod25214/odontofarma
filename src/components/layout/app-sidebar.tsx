@@ -55,7 +55,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto px-3 py-4">
+      <nav data-tour="nav-menu" className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Menu</p>
         {items.map((item) => {
           const active = pathname === item.href;
@@ -64,6 +64,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
             <Link
               key={item.href}
               href={item.href}
+              data-tour={`nav-${item.href === "/" ? "dashboard" : item.href.slice(1)}`}
               onClick={onNavigate}
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all",
@@ -150,6 +151,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <InstallAppButton compact />
         <button
           type="button"
+          data-tour="rever-tutorial"
           onClick={() => {
             abrirOnboardingMobile();
             abrirOnboarding();
